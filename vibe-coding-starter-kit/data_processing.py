@@ -1,7 +1,7 @@
-"""Load and clean the retail workbook for the dashboard.
+"""Load, clean, and rank retail invoice lines for the dashboard.
 
-F1 only. Later features should total the rows from clean_retail_lines,
-because cancellations are still in that result as negative quantities.
+F2 ranks the rows from clean_retail_lines. Cancellations stay in that
+result as negative quantities, so they reduce a month's unit totals.
 """
 
 from pathlib import Path
@@ -48,3 +48,87 @@ def clean_retail_lines(raw):
         & (raw["UnitPrice"] > 0)
     )
     return raw.loc[keep].copy()
+
+
+# The owner picks one calendar month. The file runs from December 2010
+# through 9 December 2011, so the control lists every month in that span,
+# including a month that might have no cleaned rows.
+MONTH_OPTIONS = [(2010, 12)] + [(2011, month) for month in range(1, 13)]
+
+# Shown instead of a ranking when the selected month has no cleaned lines.
+# An empty max() would raise, and a blank page would look like a failure.
+EMPTY_MONTH_MESSAGE = "No cleaned United Kingdom sales in this month."
+
+
+def month_label(year, month):
+    """Format a month the same way the plan names it, such as 2011-01."""
+    return f"{year:04d}-{month:02d}"
+
+
+def filter_calendar_month(lines, year, month):
+    """Keep invoice lines from one calendar month.
+
+    InvoiceDate includes a time of day. The month is the year and month of
+    that timestamp, so a sale late on the last day stays in that month.
+    """
+    dates = lines["InvoiceDate"]
+    keep = (dates.dt.year == int(year)) & (dates.dt.month == int(month))
+    return lines.loc[keep].copy()
+
+
+def most_common_description(descriptions):
+    """Choose the product name to show for one stock code.
+
+    Description wording can vary for the same StockCode. The most common
+    non-blank name in the selected month is the one shown. If two names
+    are equally common, the alphabetically first is used so row order
+    cannot change the name.
+    """
+    text = descriptions.fillna("").astype(str).str.strip()
+    text = text[text != ""]
+    if text.empty:
+        return ""
+    counts = text.value_counts()
+    best = counts.max()
+    names = sorted(counts[counts == best].index)
+    return names[0]
+
+
+def rank_products_by_quantity(month_lines):
+    """Rank stock codes by units sold in one already chosen month.
+
+    Quantity is summed, so a cancellation (a negative quantity) reduces
+    the total. Rows are grouped by StockCode because the description is
+    not a stable product id. An empty month returns no rows, so the screen
+    can show a message instead of failing on an empty total.
+    """
+    columns = ["StockCode", "Description", "Quantity"]
+    if len(month_lines) == 0:
+        return pd.DataFrame(columns=columns)
+
+    totals = month_lines.groupby("StockCode", sort=False)["Quantity"].sum()
+    names = month_lines.groupby("StockCode", sort=False)["Description"].agg(
+        most_common_description
+    )
+    ranked = pd.DataFrame({"Description": names, "Quantity": totals}).reset_index()
+    # Stock codes can be text or numbers. Sort on text so a tie has a
+    # stable order without changing the code that is displayed.
+    ranked["_sort_code"] = ranked["StockCode"].astype(str)
+    ranked = ranked.sort_values(
+        ["Quantity", "_sort_code"],
+        ascending=[False, True],
+        kind="mergesort",
+    ).drop(columns="_sort_code")
+    return ranked.loc[:, columns].reset_index(drop=True)
+
+
+def winning_products(ranked):
+    """Return every stock code tied for the most units.
+
+    One winner is the usual case. When the top quantity is shared, every
+    tied code is returned so the screen can show all of them.
+    """
+    if ranked.empty:
+        return ranked.copy()
+    top_quantity = ranked["Quantity"].max()
+    return ranked.loc[ranked["Quantity"] == top_quantity].reset_index(drop=True)
