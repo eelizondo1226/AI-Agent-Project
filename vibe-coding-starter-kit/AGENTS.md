@@ -7,11 +7,11 @@
 
 ## Project
 
-- **App:** _(one sentence: what it does and for whom, e.g. "A sales and inventory tracker for a small coffee shop")_
-- **Stack:** _(e.g. Python 3.12, Streamlit, SQLite, pandas)_
-- **How to run it:** _(e.g. `streamlit run app.py`)_
-- **How to test it:** _(e.g. `pytest`)_
-- **Plan:** `docs/PLAN.md`. **Project history:** `DEVBOOK.md`. **Bugs:** `BUGLOG.md`.
+- **App:** an AI assistant for a small retail store owner
+- **Stack:**  Python, Pandas, Streamlit, Plotly
+- **How to run it:** streamlit run app.py, agent.py, data_processing.py, agent_tools.py
+- **How to test it:** pytest
+- **Plan:** docs/PLAN.md **Project history:** DEVBOOK.md **Bugs:** BUGLOG.md
 
 ## The Rules (follow every one, on every change)
 
