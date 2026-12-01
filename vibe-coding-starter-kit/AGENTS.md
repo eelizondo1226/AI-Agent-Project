@@ -8,10 +8,10 @@
 ## Project
 
 - **App:** an AI assistant for a small retail store owner
-- **Stack:**  Python, Pandas, Streamlit, Plotly
-- **How to run it:** streamlit run app.py, agent.py, data_processing.py, agent_tools.py
-- **How to test it:** pytest
-- **Plan:** docs/PLAN.md **Project history:** DEVBOOK.md **Bugs:** BUGLOG.md
+- **Stack:** Python, Pandas, Streamlit, Plotly
+- **How to run it:** `streamlit run app.py`, `agent.py`, `data_processing.py`, `agent_tools.py`
+- **How to test it:** `pytest`
+- **Plan:** `docs/PLAN.md`. **Project history:** `DEVBOOK.md`. **Bugs:** `BUGLOG.md`.
 
 ## The Rules (follow every one, on every change)
 
