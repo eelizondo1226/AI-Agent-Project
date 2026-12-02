@@ -4,6 +4,8 @@ F2, F3, and F4 use the same cleaned United Kingdom lines and the same
 selected month. Cancellations stay in those lines as negative quantities,
 so they reduce units and revenue. F3 leaves out lines with no customer
 id and says how many were left out. Revenue still counts those lines.
+The product section also charts that month's top 10, in the same order
+as the table, so the first bar is the most popular stock code.
 """
 
 import streamlit as st
@@ -21,6 +23,7 @@ from data_processing import (
     month_revenue,
     rank_customers_by_quantity,
     rank_products_by_quantity,
+    top_products_bar,
     winning_customers,
     winning_products,
 )
@@ -75,6 +78,9 @@ else:
             f"quantity {int(row['Quantity']):,}"
         )
     st.subheader("Top 10 by units")
+    # Same ten rows as the table below, before quantities are turned into
+    # text. The chart needs the numbers, and the first bar is the first row.
+    st.plotly_chart(top_products_bar(ranked), width="stretch")
     top10 = ranked.head(10).loc[:, ["StockCode", "Description", "Quantity"]].copy()
     top10["Quantity"] = top10["Quantity"].map(lambda quantity: f"{int(quantity):,}")
     st.dataframe(top10, hide_index=True)

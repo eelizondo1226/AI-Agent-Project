@@ -20,7 +20,7 @@ It works with any AI tool: GitHub Copilot, Claude Code, Cursor, ChatGPT, etc.
 
 ## This app
 
-A small dashboard for one retail owner. It reads `Online Retail.xlsx`, shows how many invoice lines loaded and how many United Kingdom lines remain after cleaning, then lets you pick a month from 2010-12 through 2011-12. For that month it shows the stock code that sold the most units, the customer who bought the most units, a top-10 table for each, and the month's revenue in USD with a dollar sign and two decimal places.
+A small dashboard for one retail owner. It reads `Online Retail.xlsx`, shows how many invoice lines loaded and how many United Kingdom lines remain after cleaning, then lets you pick a month from 2010-12 through 2011-12. For that month it shows the stock code that sold the most units, a bar chart of the top 10 products by units, the customer who bought the most units, a top-10 table for each, and the month's revenue in USD with a dollar sign and two decimal places.
 
 From this folder:
 

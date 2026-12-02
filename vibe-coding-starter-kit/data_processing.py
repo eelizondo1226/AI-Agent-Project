@@ -9,6 +9,7 @@ F4 still count them.
 from pathlib import Path
 
 import pandas as pd
+import plotly.graph_objects as go
 
 # The workbook ships next to this file. A fixed location keeps the tests
 # pointed at the same file the plan's check numbers came from.
@@ -132,6 +133,35 @@ def rank_products_by_quantity(month_lines):
         kind="mergesort",
     )
     return ranked.loc[:, columns].reset_index(drop=True)
+
+
+def top_products_bar(ranked):
+    """Bar chart of the same top 10 stock codes the table lists.
+
+    The ranking is already sorted with the most units first. Many stock
+    codes look like numbers, and Plotly then draws a linear axis, which
+    drops codes such as 85123A and does not put the top code first. The
+    axis is forced to categories in this table's order. Units are whole
+    numbers, matching the table. An empty ranking returns None so the
+    screen can keep its empty-month message instead of drawing no bars.
+    """
+    top10 = ranked.head(10)
+    if top10.empty:
+        return None
+
+    codes = top10["StockCode"].astype(str).tolist()
+    quantities = [int(quantity) for quantity in top10["Quantity"]]
+    figure = go.Figure(data=[go.Bar(x=codes, y=quantities)])
+    figure.update_layout(
+        xaxis_title="Stock code",
+        yaxis_title="Quantity",
+        xaxis={
+            "type": "category",
+            "categoryorder": "array",
+            "categoryarray": codes,
+        },
+    )
+    return figure
 
 
 def winning_products(ranked):
