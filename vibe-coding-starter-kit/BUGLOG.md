@@ -19,6 +19,26 @@ Newest at the top. A bug isn't closed until the **Proof of fix** is filled in.
 
 ---
 
+### BUG-003 : A text quantity is summed by concatenation
+- **Found:** 2026-12-01, by Tester
+- **What happened:** Customer 1 with quantities `"10"` and `"5"` ranks at `"105"`, not 15. Quantity `"ten"` stays `"ten"`. The page then calls `int()` on that value, so `"105"` would display as 105 and `"ten"` would raise `ValueError: invalid literal for int() with base 10: 'ten'`.
+- **How to reproduce:** 1) Build two lines for customer 1 dated 2011-01-01 and 2011-01-02 with `Quantity` `"10"` and `"5"`. 2) Call `rank_customers_by_quantity`. The quantity is the string `"105"`.
+- **Root cause:** Pandas `sum` on text concatenates. The screen assumes the ranked quantity is a number.
+- **Fix:** none
+- **Proof of fix:** none
+- **Test added so it can't come back:** none, because the plan says to log this as won't-fix unless a non-numeric quantity shows up
+- **Status:** won't fix (the workbook `Quantity` column is `int64`; `docs/PLAN.md` says not to change this unless a non-numeric quantity appears)
+
+### BUG-002 : A blank-string customer id crashes the ranking
+- **Found:** 2026-12-01, by Tester
+- **What happened:** A customer id of `""` was expected to be left out of the ranking, the same way a missing id is. Instead `rank_customers_by_quantity` raises `ValueError: invalid literal for int() with base 10: ''`. The same error happens for `"  "`, `"ABC"`, and `"15749.0"`. A frame with no `CustomerID` column raises `KeyError: 'CustomerID'`.
+- **How to reproduce:** 1) Build two lines dated 2011-01-01: `CustomerID` `""` with quantity 10, and `CustomerID` 5 with quantity 1. 2) Call `rank_customers_by_quantity` on that frame.
+- **Root cause:** The ranking drops missing values with `notna()` only, then casts the remaining ids to `int`. A blank string is not missing, so it is passed to the cast. The comment that says blank ids were removed first describes missing values, not a blank string.
+- **Fix:** none
+- **Proof of fix:** none
+- **Test added so it can't come back:** none
+- **Status:** open
+
 ### BUG-001 : Top 10 stock codes mix integers and text
 - **Found:** 2026-12-01, by Reviewer
 - **What happened:** January 2011's top 10 `StockCode` values are one object column: `85123A` and `85099B` are text, and the other eight are integers. PyArrow's first conversion raises `ArrowTypeError: Expected bytes, got a 'int' object`. Streamlit 1.67 catches that, turns the column into text, and the table still serializes.

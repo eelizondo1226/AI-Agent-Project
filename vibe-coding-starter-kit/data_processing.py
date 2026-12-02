@@ -1,7 +1,8 @@
 """Load, clean, and rank retail invoice lines for the dashboard.
 
-F2 ranks the rows from clean_retail_lines. Cancellations stay in that
-result as negative quantities, so they reduce a month's unit totals.
+F2 and F3 both rank the rows from clean_retail_lines. Cancellations stay
+in that result as negative quantities, so they reduce a month's unit
+totals. F3 leaves out lines with no CustomerID; F2 still counts them.
 """
 
 from pathlib import Path
@@ -60,6 +61,10 @@ MONTH_OPTIONS = [(2010, 12)] + [(2011, month) for month in range(1, 13)]
 # empty frame returns an empty series, so the ranking functions return a
 # zero-row table before either call.
 EMPTY_MONTH_MESSAGE = "No cleaned United Kingdom sales in this month."
+
+# Shown when the month has cleaned lines but none of them name a customer.
+# Those lines are counted and left out of the customer ranking.
+NO_CUSTOMER_MESSAGE = "No identified customers in this month."
 
 
 def month_label(year, month):
@@ -133,6 +138,60 @@ def winning_products(ranked):
 
     One winner is the usual case. When the top quantity is shared, every
     tied code is returned so the screen can show all of them.
+    """
+    if ranked.empty:
+        return ranked.copy()
+    top_quantity = ranked["Quantity"].max()
+    return ranked.loc[ranked["Quantity"] == top_quantity].reset_index(drop=True)
+
+
+def lines_without_customer_id(month_lines):
+    """Count cleaned lines that cannot be assigned to a customer.
+
+    CustomerID is blank on those lines. The product ranking still uses
+    them, but adding them to a customer total would invent a buyer. The
+    screen states this count for the selected month.
+    """
+    if len(month_lines) == 0:
+        return 0
+    return int(month_lines["CustomerID"].isna().sum())
+
+
+def rank_customers_by_quantity(month_lines):
+    """Rank identified customers by units bought in one already chosen month.
+
+    Quantity is summed, so a cancellation (a negative quantity) reduces
+    that customer's total. Lines with no CustomerID are left out. The id
+    is stored as an integer: the workbook column is numeric only because
+    some rows are blank, and the screen must not show a trailing .0.
+    An empty set of identified customers returns a zero-row table.
+    """
+    columns = ["CustomerID", "Quantity"]
+    if len(month_lines) == 0:
+        return pd.DataFrame(columns=columns)
+
+    identified = month_lines.loc[month_lines["CustomerID"].notna()].copy()
+    if identified.empty:
+        return pd.DataFrame(columns=columns)
+
+    # astype(int) drops the .0 that a float column would show. Blank ids
+    # were removed first; a blank cannot be cast to an integer.
+    identified["CustomerID"] = identified["CustomerID"].astype(int)
+    totals = identified.groupby("CustomerID", sort=False)["Quantity"].sum()
+    ranked = totals.reset_index()
+    ranked = ranked.sort_values(
+        ["Quantity", "CustomerID"],
+        ascending=[False, True],
+        kind="mergesort",
+    )
+    return ranked.loc[:, columns].reset_index(drop=True)
+
+
+def winning_customers(ranked):
+    """Return every customer tied for the most units.
+
+    One winner is the usual case. When the top quantity is shared, every
+    tied customer is returned so the screen can show all of them.
     """
     if ranked.empty:
         return ranked.copy()

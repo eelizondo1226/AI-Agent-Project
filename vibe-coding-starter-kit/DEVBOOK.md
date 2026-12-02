@@ -11,9 +11,9 @@ the app without asking you.
 
 ## How the app works (keep this section current)
 
-- **What it is:** A Streamlit page that reads the store's invoice workbook, shows the load and cleaning counts, and for one chosen month shows the product that sold the most units plus a top-10 table. It does not yet rank customers or show revenue.
-- **Main parts:** `app.py` shows the check and the month ranking. `data_processing.py` reads the workbook (`load_retail_workbook`), keeps the sales lines (`clean_retail_lines`), keeps one calendar month (`filter_calendar_month`), and ranks stock codes by summed quantity (`rank_products_by_quantity`). Stock codes are turned into text before that ranking because the file stores some as numbers and some as letters. The name shown is the most common description for that code in the selected month.
-- **Data:** `Online Retail.xlsx`, sheet `Online Retail`, next to `app.py`. Columns: `InvoiceNo`, `StockCode`, `Description`, `Quantity`, `InvoiceDate`, `UnitPrice`, `CustomerID`, `Country`. A line is kept when `Country` is `United Kingdom`, the description is not blank after trimming, and `UnitPrice` is above 0. Negative quantities stay in the result so later totals can count cancellations. Blank customer ids stay in for now; only the customer ranking will leave them out.
+- **What it is:** A Streamlit page that reads the store's invoice workbook, shows the load and cleaning counts, and for one chosen month shows the product that sold the most units and the customer who bought the most units, each with a top-10 table. It does not yet show revenue.
+- **Main parts:** `app.py` shows the check and both month rankings. `data_processing.py` reads the workbook (`load_retail_workbook`), keeps the sales lines (`clean_retail_lines`), keeps one calendar month (`filter_calendar_month`), ranks stock codes by summed quantity (`rank_products_by_quantity`), and ranks customers the same way (`rank_customers_by_quantity`). Stock codes are turned into text before the product ranking because the file stores some as numbers and some as letters. The name shown is the most common description for that code in the selected month. Customer ids are stored as whole numbers so the page does not show a trailing `.0`. Lines with no customer id are left out of the customer ranking only, and the page states how many.
+- **Data:** `Online Retail.xlsx`, sheet `Online Retail`, next to `app.py`. Columns: `InvoiceNo`, `StockCode`, `Description`, `Quantity`, `InvoiceDate`, `UnitPrice`, `CustomerID`, `Country`. A line is kept when `Country` is `United Kingdom`, the description is not blank after trimming, and `UnitPrice` is above 0. Negative quantities stay in the result so later totals can count cancellations. A missing `CustomerID` stays in the product ranking and is left out of the customer ranking.
 - **How to run / test:** from this folder, `pip install -r requirements.txt`, then `streamlit run app.py`. Tests: `pytest`.
 
 ---
@@ -33,6 +33,20 @@ the app without asking you.
 ---
 
 ## Entries
+
+### 2026-12-01: Customer who bought the most units (F3)
+- **What changed:** For the same month as the product ranking, the page names the customer with the most units and shows a top-10 customer table. It also says how many cleaned lines had no customer id.
+- **Why:** The owner asked who bought the most units, using the same quantity total as the product ranking. Leaving cancellations in the sum was required: dropping them would name customer 12346 for January 2011 because of a jar order cancelled the same morning. Ranking every country was rejected because this store is the United Kingdom only. Missing customer ids are left out, because adding them would invent a buyer.
+- **Definition of Done and evidence:** Tester, 2026-12-01. `pytest tests -v` — 17 passed in 83.97s. Screen at http://localhost:8503. Reviewer, 2026-12-01, re-ran `pytest tests -v` — 17 passed in 83.00s, and summed the January lines separately: customer 15749 has 9,014 units.
+  - [x] (a) Same month control and the same cleaned United Kingdom lines. Choosing 2011-02 changed the customer from 15749 to 16684 (5,877 units) and the product to stock code 22053.
+  - [x] (b) January screen: `Customer 15749, quantity 9,014`. The table cell is `15749`, not `15749.0`. An independent sum of those lines matches.
+  - [x] (c) 12346 is not first. January lines are invoice 541431 (+74,215 at 10:01) and C541433 (−74,215 at 10:17), net 0. Customer 14646's all-country January total is 20,300, and that id is absent from the United Kingdom ranking.
+  - [x] (d) Top 10 customer table. January runs from 15749 (9,014) through 13081 (2,562), ten different ids.
+  - [x] (e) January screen: `Lines with no customer id left out: 13,025`. Those lines stay in the product total.
+  - [x] (f) `test_january_2011_top_customer`, `test_cancelled_jar_order_is_not_the_january_winner`, `test_all_country_bulk_buyer_is_not_the_uk_winner`, and `test_january_lines_without_customer_id`.
+- **Files touched:** `data_processing.py`, `app.py`, `tests/test_f3_top_customer.py`, `DEVBOOK.md`, `BUGLOG.md`, `README.md`
+- **Not confirmed / known limits:** A tie, a month with no cleaned rows, and a month whose lines all lack a customer id were checked on made-up frames only. Every real month has identified customers, so the live page never showed those messages. The reviewer did not re-open http://localhost:8503. `@st.cache_data` is still the process cache from F1. A blank-string customer id crashes the ranking (BUG-002, open). A text `Quantity` is concatenated (BUG-003, won't fix for this file). Revenue and charts are not built.
+- **Reviewer verdict:** Approved
 
 ### 2026-12-01: Most popular product for a selected month (F2)
 - **What changed:** The page has a month control from 2010-12 through 2011-12. It names the stock code with the most units that month and shows a top-10 table, one row per code.

@@ -1,8 +1,8 @@
-"""Show the workbook check and the most popular product for one month.
+"""Show the workbook check, the top product, and the top customer for one month.
 
-F2 ranks cleaned United Kingdom lines by summed quantity. Cancellations
-stay in those lines as negative quantities, so a cancelled bulk order
-does not come out as the most popular product.
+F2 and F3 rank the same cleaned United Kingdom lines by summed quantity.
+Cancellations stay in those lines as negative quantities. F3 leaves out
+lines with no customer id and says how many were left out.
 """
 
 import streamlit as st
@@ -10,11 +10,15 @@ import streamlit as st
 from data_processing import (
     EMPTY_MONTH_MESSAGE,
     MONTH_OPTIONS,
+    NO_CUSTOMER_MESSAGE,
     clean_retail_lines,
     filter_calendar_month,
+    lines_without_customer_id,
     load_retail_workbook,
     month_label,
+    rank_customers_by_quantity,
     rank_products_by_quantity,
+    winning_customers,
     winning_products,
 )
 
@@ -52,7 +56,10 @@ st.header("Most popular product")
 month_labels = [month_label(year, month) for year, month in MONTH_OPTIONS]
 selected = st.selectbox("Month", month_labels, index=month_labels.index("2011-01"))
 year, month = MONTH_OPTIONS[month_labels.index(selected)]
-ranked = rank_products_by_quantity(filter_calendar_month(cleaned, year, month))
+# One month slice feeds both rankings, so the product and the customer
+# answers cannot drift onto different rows.
+month_lines = filter_calendar_month(cleaned, year, month)
+ranked = rank_products_by_quantity(month_lines)
 
 if ranked.empty:
     st.write(EMPTY_MONTH_MESSAGE)
@@ -68,3 +75,32 @@ else:
     top10 = ranked.head(10).loc[:, ["StockCode", "Description", "Quantity"]].copy()
     top10["Quantity"] = top10["Quantity"].map(lambda quantity: f"{int(quantity):,}")
     st.dataframe(top10, hide_index=True)
+
+st.header("Customer who bought the most units")
+# Same cleaned lines and the same month as the product section above.
+left_out = lines_without_customer_id(month_lines)
+st.write(f"Lines with no customer id left out: {left_out:,}")
+customers = rank_customers_by_quantity(month_lines)
+
+if month_lines.empty:
+    st.write(EMPTY_MONTH_MESSAGE)
+elif customers.empty:
+    st.write(NO_CUSTOMER_MESSAGE)
+else:
+    # Every tied winner is written out. A single max() would hide the rest.
+    # int() keeps the id as a whole number; the column is numeric only
+    # because blank customer ids exist elsewhere in the file.
+    for _, row in winning_customers(customers).iterrows():
+        st.write(
+            f"Customer {int(row['CustomerID'])}, "
+            f"quantity {int(row['Quantity']):,}"
+        )
+    st.subheader("Top 10 customers by units")
+    top10_customers = customers.head(10).loc[:, ["CustomerID", "Quantity"]].copy()
+    top10_customers["CustomerID"] = top10_customers["CustomerID"].map(
+        lambda customer_id: str(int(customer_id))
+    )
+    top10_customers["Quantity"] = top10_customers["Quantity"].map(
+        lambda quantity: f"{int(quantity):,}"
+    )
+    st.dataframe(top10_customers, hide_index=True)
