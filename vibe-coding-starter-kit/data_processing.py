@@ -55,8 +55,10 @@ def clean_retail_lines(raw):
 # including a month that might have no cleaned rows.
 MONTH_OPTIONS = [(2010, 12)] + [(2011, month) for month in range(1, 13)]
 
-# Shown instead of a ranking when the selected month has no cleaned lines.
-# An empty max() would raise, and a blank page would look like a failure.
+# Shown when the selected month has no cleaned lines. The page writes this
+# instead of a ranking. An empty quantity max returns nan, and grouping an
+# empty frame returns an empty series, so the ranking functions return a
+# zero-row table before either call.
 EMPTY_MONTH_MESSAGE = "No cleaned United Kingdom sales in this month."
 
 
@@ -99,26 +101,30 @@ def rank_products_by_quantity(month_lines):
 
     Quantity is summed, so a cancellation (a negative quantity) reduces
     the total. Rows are grouped by StockCode because the description is
-    not a stable product id. An empty month returns no rows, so the screen
-    can show a message instead of failing on an empty total.
+    not a stable product id. An empty month returns a zero-row table with
+    the ranking columns, so the screen can show a message.
     """
     columns = ["StockCode", "Description", "Quantity"]
     if len(month_lines) == 0:
         return pd.DataFrame(columns=columns)
 
-    totals = month_lines.groupby("StockCode", sort=False)["Quantity"].sum()
-    names = month_lines.groupby("StockCode", sort=False)["Description"].agg(
+    # The workbook stores some codes as numbers (23166) and some as text
+    # (85123A). PyArrow rejects that mix on the first conversion. Streamlit
+    # 1.67 then turns the column into text and the table still appears.
+    # Casting first skips that retry, and the code on screen is the code
+    # that was ranked.
+    codes = month_lines["StockCode"].astype(str)
+    grouped = month_lines.assign(StockCode=codes)
+    totals = grouped.groupby("StockCode", sort=False)["Quantity"].sum()
+    names = grouped.groupby("StockCode", sort=False)["Description"].agg(
         most_common_description
     )
     ranked = pd.DataFrame({"Description": names, "Quantity": totals}).reset_index()
-    # Stock codes can be text or numbers. Sort on text so a tie has a
-    # stable order without changing the code that is displayed.
-    ranked["_sort_code"] = ranked["StockCode"].astype(str)
     ranked = ranked.sort_values(
-        ["Quantity", "_sort_code"],
+        ["Quantity", "StockCode"],
         ascending=[False, True],
         kind="mergesort",
-    ).drop(columns="_sort_code")
+    )
     return ranked.loc[:, columns].reset_index(drop=True)
 
 

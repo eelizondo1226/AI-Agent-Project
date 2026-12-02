@@ -46,7 +46,8 @@ def test_january_2011_most_popular_product(raw):
     winners = winning_products(ranked)
 
     assert len(winners) == 1
-    assert str(winners.iloc[0]["StockCode"]) == "85123A"
+    assert winners.iloc[0]["StockCode"] == "85123A"
+    assert all(isinstance(code, str) for code in ranked["StockCode"])
     assert winners.iloc[0]["Description"] == "WHITE HANGING HEART T-LIGHT HOLDER"
     assert int(winners.iloc[0]["Quantity"]) == 5_230
     assert ranked["StockCode"].astype(str).is_unique
