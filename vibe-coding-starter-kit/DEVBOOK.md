@@ -11,9 +11,9 @@ the app without asking you.
 
 ## How the app works (keep this section current)
 
-- **What it is:** A Streamlit page that reads the store's invoice workbook, shows the load and cleaning counts, and for one chosen month shows the product that sold the most units and the customer who bought the most units, each with a top-10 table. It does not yet show revenue.
-- **Main parts:** `app.py` shows the check and both month rankings. `data_processing.py` reads the workbook (`load_retail_workbook`), keeps the sales lines (`clean_retail_lines`), keeps one calendar month (`filter_calendar_month`), ranks stock codes by summed quantity (`rank_products_by_quantity`), and ranks customers the same way (`rank_customers_by_quantity`). Stock codes are turned into text before the product ranking because the file stores some as numbers and some as letters. The name shown is the most common description for that code in the selected month. Customer ids are stored as whole numbers so the page does not show a trailing `.0`. Lines with no customer id are left out of the customer ranking only, and the page states how many.
-- **Data:** `Online Retail.xlsx`, sheet `Online Retail`, next to `app.py`. Columns: `InvoiceNo`, `StockCode`, `Description`, `Quantity`, `InvoiceDate`, `UnitPrice`, `CustomerID`, `Country`. A line is kept when `Country` is `United Kingdom`, the description is not blank after trimming, and `UnitPrice` is above 0. Negative quantities stay in the result so later totals can count cancellations. A missing `CustomerID` stays in the product ranking and is left out of the customer ranking.
+- **What it is:** A Streamlit page that reads the store's invoice workbook, shows the load and cleaning counts, and for one chosen month shows the product that sold the most units, the customer who bought the most units, and the month's revenue in USD. Each ranking has a top-10 table.
+- **Main parts:** `app.py` shows the check, both month rankings, and revenue. `data_processing.py` reads the workbook (`load_retail_workbook`), keeps the sales lines (`clean_retail_lines`), keeps one calendar month (`filter_calendar_month`), ranks stock codes by summed quantity (`rank_products_by_quantity`), ranks customers the same way (`rank_customers_by_quantity`), and sums `Quantity * UnitPrice` (`month_revenue`). `format_usd` adds the dollar sign and two decimal places. Stock codes are turned into text before the product ranking because the file stores some as numbers and some as letters. The name shown is the most common description for that code in the selected month. Customer ids are stored as whole numbers so the page does not show a trailing `.0`. Lines with no customer id are left out of the customer ranking only, and the page states how many. Those lines stay in the product total and in revenue.
+- **Data:** `Online Retail.xlsx`, sheet `Online Retail`, next to `app.py`. Columns: `InvoiceNo`, `StockCode`, `Description`, `Quantity`, `InvoiceDate`, `UnitPrice`, `CustomerID`, `Country`. There is no currency column. A line is kept when `Country` is `United Kingdom`, the description is not blank after trimming, and `UnitPrice` is above 0. Negative quantities stay in the result so they reduce units and revenue. A missing `CustomerID` stays in the product ranking and in revenue, and is left out of the customer ranking.
 - **How to run / test:** from this folder, `pip install -r requirements.txt`, then `streamlit run app.py`. Tests: `pytest`.
 
 ---
@@ -33,6 +33,19 @@ the app without asking you.
 ---
 
 ## Entries
+
+### 2026-12-01: Revenue for that month (F4)
+- **What changed:** The same month control now shows revenue for the cleaned United Kingdom lines, labeled USD with a dollar sign and two decimal places. A month with no cleaned rows shows the empty-month message.
+- **Why:** The owner asked how much the business took in. Revenue is `Quantity * UnitPrice` only. Counting positive quantities alone was rejected: that would show $561,289.98 for January 2011 and hide the cancellations. Lines with no customer id stay in the sum, because leaving them out would understate the month.
+- **Definition of Done and evidence:** Tester, 2026-12-01. `pytest tests -v` — 20 passed in 120.79s. Screen at http://localhost:8504. An independent `Decimal` sum of the January lines matched the function. Reviewer, 2026-12-01, re-ran `pytest tests -v` — 20 passed in 121.83s, summed all 13 months with `Decimal`, and on http://localhost:8504 saw January `Revenue (USD): $434,308.30`. Choosing 2011-02 then showed stock code 22053, customer 16684, and `Revenue (USD): $408,247.91`.
+  - [x] (a) January cleaned United Kingdom lines sum to 434,308.30. The 13,025 lines with no customer id contribute $82,327.02 of that.
+  - [x] (b) January screen: `Revenue (USD): $434,308.30`.
+  - [x] (c) Positive quantities alone are $561,289.98. The 596 negative January lines, all on invoices starting with `C`, sum to −$126,981.68. The screen shows $434,308.30.
+  - [x] (d) Choosing 2011-02 changed the product to stock code 22053, the customer to 16684, and revenue to $408,247.91 together.
+  - [x] (e) `test_january_2011_revenue` and `test_cancellations_reduce_january_revenue`. All 13 months matched a cent-rounded `Decimal` sum.
+- **Files touched:** `data_processing.py`, `app.py`, `tests/test_f4_revenue.py`, `DEVBOOK.md`, `BUGLOG.md`, `README.md`
+- **Not confirmed / known limits:** The live month control never shows an empty month, because every real month has cleaned rows. The empty message was shown by forcing the month filter to return no rows. A text quantity or text price crashes `month_revenue` (BUG-004, won't fix for this file). Charts are not built.
+- **Reviewer verdict:** Approved
 
 ### 2026-12-01: Customer who bought the most units (F3)
 - **What changed:** For the same month as the product ranking, the page names the customer with the most units and shows a top-10 customer table. It also says how many cleaned lines had no customer id.

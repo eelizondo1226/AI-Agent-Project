@@ -1,8 +1,9 @@
 """Load, clean, and rank retail invoice lines for the dashboard.
 
-F2 and F3 both rank the rows from clean_retail_lines. Cancellations stay
+F2, F3, and F4 all use the rows from clean_retail_lines. Cancellations stay
 in that result as negative quantities, so they reduce a month's unit
-totals. F3 leaves out lines with no CustomerID; F2 still counts them.
+totals and its revenue. F3 leaves out lines with no CustomerID; F2 and
+F4 still count them.
 """
 
 from pathlib import Path
@@ -185,6 +186,30 @@ def rank_customers_by_quantity(month_lines):
         kind="mergesort",
     )
     return ranked.loc[:, columns].reset_index(drop=True)
+
+
+def month_revenue(month_lines):
+    """Sum Quantity * UnitPrice for one already chosen month.
+
+    The lines are the same cleaned United Kingdom rows the product ranking
+    uses. A cancellation is a negative quantity, so it reduces the total.
+    Dropping those lines would report a larger business than the store
+    took in. An empty month sums to 0. Prices are floats, so the result
+    is rounded to cents before anyone compares or displays it.
+    """
+    if len(month_lines) == 0:
+        return 0.0
+    total = (month_lines["Quantity"] * month_lines["UnitPrice"]).sum()
+    return round(float(total), 2)
+
+
+def format_usd(amount):
+    """Show a revenue figure as USD with a dollar sign and two decimals.
+
+    The workbook has no currency column. USD is the label chosen for this
+    dashboard, and the screen must show cents, such as $434,308.30.
+    """
+    return f"${float(amount):,.2f}"
 
 
 def winning_customers(ranked):

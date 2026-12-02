@@ -19,6 +19,16 @@ Newest at the top. A bug isn't closed until the **Proof of fix** is filled in.
 
 ---
 
+### BUG-004 : A text quantity or text price crashes the revenue sum
+- **Found:** 2026-12-01, by Tester
+- **What happened:** `month_revenue` on quantities `"10"` and `"5"` with prices `1.5` and `2.0` raises `TypeError: Can only string multiply by an integer.` Text prices `["1.50", "2"]` with numeric quantities raise `ValueError: could not convert string to float: '1.501.50...'`. January 2011 revenue was unaffected.
+- **How to reproduce:** 1) Build a frame with `Quantity` `["10", "5"]` and `UnitPrice` `[1.5, 2.0]`. 2) Call `month_revenue`. 3) Repeat with numeric quantities and `UnitPrice` `["1.50", "2"]`.
+- **Root cause:** The function multiplies the two columns. Pandas repeats a string when it is multiplied by a number, and a string can only be multiplied by an integer.
+- **Fix:** none
+- **Proof of fix:** none
+- **Test added so it can't come back:** none, because the plan says to log a non-numeric quantity as won't-fix unless one shows up in the file
+- **Status:** won't fix (the workbook `Quantity` column is `int64` and `UnitPrice` is `float64`)
+
 ### BUG-003 : A text quantity is summed by concatenation
 - **Found:** 2026-12-01, by Tester
 - **What happened:** Customer 1 with quantities `"10"` and `"5"` ranks at `"105"`, not 15. Quantity `"ten"` stays `"ten"`. The page then calls `int()` on that value, so `"105"` would display as 105 and `"ten"` would raise `ValueError: invalid literal for int() with base 10: 'ten'`.

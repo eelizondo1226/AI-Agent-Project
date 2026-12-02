@@ -1,8 +1,9 @@
-"""Show the workbook check, the top product, and the top customer for one month.
+"""Show the workbook check, the top product, the top customer, and revenue.
 
-F2 and F3 rank the same cleaned United Kingdom lines by summed quantity.
-Cancellations stay in those lines as negative quantities. F3 leaves out
-lines with no customer id and says how many were left out.
+F2, F3, and F4 use the same cleaned United Kingdom lines and the same
+selected month. Cancellations stay in those lines as negative quantities,
+so they reduce units and revenue. F3 leaves out lines with no customer
+id and says how many were left out. Revenue still counts those lines.
 """
 
 import streamlit as st
@@ -13,9 +14,11 @@ from data_processing import (
     NO_CUSTOMER_MESSAGE,
     clean_retail_lines,
     filter_calendar_month,
+    format_usd,
     lines_without_customer_id,
     load_retail_workbook,
     month_label,
+    month_revenue,
     rank_customers_by_quantity,
     rank_products_by_quantity,
     winning_customers,
@@ -104,3 +107,12 @@ else:
         lambda quantity: f"{int(quantity):,}"
     )
     st.dataframe(top10_customers, hide_index=True)
+
+st.header("Revenue")
+# Same cleaned lines and the same month as the sections above. Negative
+# quantities stay in the sum. Filtering to Quantity > 0 would show the
+# larger figure the plan rejects ($561,289.98 for January 2011).
+if month_lines.empty:
+    st.write(EMPTY_MONTH_MESSAGE)
+else:
+    st.write(f"Revenue (USD): {format_usd(month_revenue(month_lines))}")
