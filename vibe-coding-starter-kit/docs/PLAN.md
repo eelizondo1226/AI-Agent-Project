@@ -94,3 +94,9 @@ There is no column for units in stock. Stock is out of scope.
 | The same `StockCode` can have more than one description. | Show the most common description in the selected month, and keep the code visible. |
 | Revenue is a floating-point sum. | Compare January 2011 United Kingdom revenue after rounding to 2 decimal places ($434,308.30). |
 | The file contains 37 other countries. Including them would report a larger business than this store. | F2–F4 and their tests use `Country == United Kingdom` only. |
+
+## 9. Follow-ups
+
+- `load_raw_once` is documented as once per session. The risk row above says the same thing, and says not to cache beyond that. `@st.cache_data` lives for the Streamlit process. Make the comment match the code, and either switch to session state or record the process cache in that risk row.
+- A text `Quantity` is summed by concatenation (`"10"` and `"5"` become `"105"`). The workbook column is `int64`. Log it as won't-fix unless a non-numeric quantity shows up.
+- This copy of `docs/PLAN.md` is part of the F1 change. It is the United Kingdom plan the code implements (492,979 rows kept). The previous commit had the all-country targets, including 539,392 rows kept.
