@@ -11,7 +11,7 @@ the app without asking you.
 
 ## How the app works (keep this section current)
 
-- **What it is:** A Streamlit page that reads the store's invoice workbook, shows the load and cleaning counts, and for one chosen month shows the product that sold the most units, the customer who bought the most units, and the month's revenue in USD. Each ranking has a top-10 table. The product section also has a bar chart of that top 10, in the same order as the table.
+- **What it is:** A Streamlit page that reads the store's invoice workbook, shows the load and cleaning counts, and for one chosen month shows the product that sold the most units, the customer who bought the most units, and the month's revenue in USD. Each ranking has a top-10 table. The product section also has a bar chart of that top 10, in the same order as the table. The month control sits in a sidebar. The same answers are drawn as summary figures and three cards so the page is easier to scan. The rankings themselves are unchanged.
 - **Main parts:** `app.py` shows the check, both month rankings, the product bar chart, and revenue. `data_processing.py` reads the workbook (`load_retail_workbook`), keeps the sales lines (`clean_retail_lines`), keeps one calendar month (`filter_calendar_month`), ranks stock codes by summed quantity (`rank_products_by_quantity`), charts that ranking's first 10 rows (`top_products_bar`), ranks customers the same way (`rank_customers_by_quantity`), and sums `Quantity * UnitPrice` (`month_revenue`). `format_usd` adds the dollar sign and two decimal places. Stock codes are turned into text before the product ranking because the file stores some as numbers and some as letters. The name shown is the most common description for that code in the selected month. Customer ids are stored as whole numbers so the page does not show a trailing `.0`. Lines with no customer id are left out of the customer ranking only, and the page states how many. Those lines stay in the product total and in revenue.
 - **Data:** `Online Retail.xlsx`, sheet `Online Retail`, next to `app.py`. Columns: `InvoiceNo`, `StockCode`, `Description`, `Quantity`, `InvoiceDate`, `UnitPrice`, `CustomerID`, `Country`. There is no currency column. A line is kept when `Country` is `United Kingdom`, the description is not blank after trimming, and `UnitPrice` is above 0. Negative quantities stay in the result so they reduce units and revenue. A missing `CustomerID` stays in the product ranking and in revenue, and is left out of the customer ranking.
 - **How to run / test:** from this folder, `pip install -r requirements.txt`, then `streamlit run app.py`. Tests: `pytest`.
@@ -33,6 +33,17 @@ the app without asking you.
 ---
 
 ## Entries
+
+### 2026-12-01: Dashboard layout
+- **What changed:** The same Streamlit page is drawn as a store dashboard: a header, four summary figures, three answer cards, a full-width unit chart, and wrapping top-10 tables. The month control moved to the sidebar. Colors come from `.streamlit/config.toml` and a page style.
+- **Why:** The page was a stack of plain lines and was hard to scan. A new calculation was rejected, because the owner asked for the look, not a different answer.
+- **Definition of Done and evidence:** Checked in the browser at http://10.180.205.71:8510 on 2026-12-01.
+  - [x] January still shows 541,909 rows, 495,478 United Kingdom rows, 492,979 kept, revenue $434,308.30, stock code 85123A at 5,230 units, customer 15749 at 9,014 units, and 13,025 lines with no customer id.
+  - [x] Choosing 2011-02 changed the page together: February 2011, stock code 22053 at 3,976 units, customer 16684 at 5,877 units, revenue $408,247.91, and the chart's first code 22053.
+  - [x] The revenue figure fits in its card, and the month box text is dark on the light control.
+- **Files touched:** `app.py`, `.streamlit/config.toml`, `DEVBOOK.md`
+- **Not confirmed / known limits:** `pytest` was not re-run. This change does not import the ranking functions differently, and no test reads `app.py`. The empty-month message was not shown, because every real month has cleaned rows.
+- **Reviewer verdict:** Checked in this session
 
 ### 2026-12-01: Bar chart of the top 10 products (F5)
 - **What changed:** Above the product top-10 table, the page draws a Plotly bar chart of those same stock codes and quantities. The chart uses the month already selected for the rankings.

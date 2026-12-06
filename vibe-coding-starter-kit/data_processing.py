@@ -1,9 +1,10 @@
 """Load, clean, and rank retail invoice lines for the dashboard.
 
-F2, F3, and F4 all use the rows from clean_retail_lines. Cancellations stay
-in that result as negative quantities, so they reduce a month's unit
-totals and its revenue. F3 leaves out lines with no CustomerID; F2 and
-F4 still count them.
+F2, F3, F4, and F6 all use the rows from clean_retail_lines. Cancellations
+stay in that result as negative quantities, so they reduce a month's unit
+totals and its revenue. F3 leaves out lines with no CustomerID; F2, F4,
+and F6 still count them. F6 ranks the same stock codes as F2, by revenue
+instead of units, so a high unit count is not treated as the biggest earner.
 """
 
 from pathlib import Path
@@ -162,6 +163,57 @@ def top_products_bar(ranked):
         },
     )
     return figure
+
+
+def rank_products_by_revenue(month_lines):
+    """Rank stock codes by revenue in one already chosen month.
+
+    Revenue is the sum of Quantity * UnitPrice on the same cleaned lines
+    as the unit ranking. A cancellation reduces that sum. Postage codes
+    such as DOT stay in, because every stock code on those lines is ranked.
+    The order can differ from the unit ranking: a cheap item can sell many
+    units and still earn less than a lower-volume code. Grouped by
+    StockCode, because the description is not a stable product id. Each
+    total is rounded to cents. An empty month returns a zero-row table so
+    the screen can show a message.
+    """
+    columns = ["StockCode", "Description", "Revenue"]
+    if len(month_lines) == 0:
+        return pd.DataFrame(columns=columns)
+
+    # Same text cast as the unit ranking. The file mixes numeric codes
+    # such as 22423 with lettered codes such as 85123A.
+    codes = month_lines["StockCode"].astype(str)
+    grouped = month_lines.assign(StockCode=codes)
+    line_revenue = grouped["Quantity"] * grouped["UnitPrice"]
+    totals = line_revenue.groupby(grouped["StockCode"], sort=False).sum()
+    names = grouped.groupby("StockCode", sort=False)["Description"].agg(
+        most_common_description
+    )
+    ranked = pd.DataFrame(
+        {
+            "Description": names,
+            "Revenue": totals.map(lambda value: round(float(value), 2)),
+        }
+    ).reset_index()
+    ranked = ranked.sort_values(
+        ["Revenue", "StockCode"],
+        ascending=[False, True],
+        kind="mergesort",
+    )
+    return ranked.loc[:, columns].reset_index(drop=True)
+
+
+def winning_products_by_revenue(ranked):
+    """Return every stock code tied for the most revenue.
+
+    One winner is the usual case. When the top revenue is shared, every
+    tied code is returned so the screen can show all of them.
+    """
+    if ranked.empty:
+        return ranked.copy()
+    top_revenue = ranked["Revenue"].max()
+    return ranked.loc[ranked["Revenue"] == top_revenue].reset_index(drop=True)
 
 
 def winning_products(ranked):
